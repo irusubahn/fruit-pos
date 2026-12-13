@@ -1,0 +1,15 @@
+{
+  "name": "과일가게 시장놀이 포스기",
+  "short_name": "과일가게",
+  "description": "37개월 아기를 위한 한글·영어 과일가게 시장놀이 QR 포스기",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#FFF9EE",
+  "theme_color": "#FF6B35",
+  "lang": "ko",
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
