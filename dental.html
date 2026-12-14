@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>🦷 꼬마 치과 놀이 · Kids Dental Clinic</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#0EA5E9" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <style>
+    :root {
+      --bg: #ECFEFF;
+      --ink: #0F172A;
+      --muted: #64748B;
+      --sky: #0EA5E9;
+      --sky-dark: #0284C7;
+      --mint: #10B981;
+      --mint-dark: #059669;
+      --pink: #FB7185;
+      --pink-dark: #E11D48;
+      --yellow: #FACC15;
+      --surface: #FFFFFF;
+      --border: #BAE6FD;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif;
+      overflow: hidden;
+    }
+
+    .app {
+      max-width: 800px;
+      height: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      padding: 10px 14px 14px;
+      gap: 10px;
+    }
+
+    /* Topbar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 20px;
+      padding: 8px 12px;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.08);
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      color: var(--sky-dark);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .pill {
+      border: 2px solid var(--border);
+      background: #F0F9FF;
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .pill.active {
+      background: var(--sky);
+      border-color: var(--sky-dark);
+      color: #FFF;
+    }
+
+    .pill.timer-active {
+      background: var(--mint);
+      border-color: var(--mint-dark);
+      color: #FFF;
+    }
+
+    /* Main Panel */
+    .main-card {
+      flex: 1;
+      min-height: 0;
+      background: var(--surface);
+      border: 3px solid var(--border);
+      border-radius: 26px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 10px 24px rgba(2, 132, 199, 0.10);
+    }
+
+    /* Views */
+    .view {
+      width: 100%;
+      height: 100%;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+      gap: 10px;
+    }
+
+    .view.active { display: flex; }
+
+    /* View 1: Check-in */
+    .clinic-banner {
+      background: linear-gradient(135deg, #E0F2FE, #CCFBF1);
+      border-radius: 20px;
+      padding: 12px 18px;
+      width: 100%;
+    }
+
+    .clinic-title {
+      font-size: 26px;
+      font-weight: 900;
+      color: #0369A1;
+      margin: 0;
+    }
+
+    .clinic-sub {
+      font-size: 14px;
+      font-weight: 700;
+      color: #475569;
+      margin: 4px 0 0;
+    }
+
+    .patient-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      flex: 1;
+      align-content: center;
+    }
+
+    .patient-btn {
+      border: 3px solid #E2E8F0;
+      background: #FFF;
+      border-radius: 22px;
+      padding: 16px 10px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 5px 0 #CBD5E1;
+      transition: transform 0.08s ease;
+    }
+
+    .patient-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 #CBD5E1;
+    }
+
+    .patient-emoji { font-size: 56px; line-height: 1; }
+    .patient-name { font-size: 22px; font-weight: 900; color: var(--ink); }
+    .patient-hint { font-size: 13px; font-weight: 700; color: var(--muted); }
+
+    /* Ticket popup */
+    .ticket-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      background: rgba(14, 165, 233, 0.94);
+      color: #FFF;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .ticket-overlay.show { display: flex; }
+
+    .ticket-box {
+      background: #FFF;
+      color: var(--ink);
+      border-radius: 24px;
+      padding: 18px 34px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.22);
+    }
+
+    .ticket-num {
+      font-size: 52px;
+      font-weight: 900;
+      color: var(--sky-dark);
+      line-height: 1.05;
+    }
+
+    /* View 2: Treatment Mouth */
+    .treat-header {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #F0F9FF;
+      border-radius: 16px;
+      padding: 8px 14px;
+    }
+
+    .treat-patient {
+      font-size: 18px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .germ-counter {
+      background: #FEE2E2;
+      color: #B91C1C;
+      font-size: 15px;
+      font-weight: 900;
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+
+    .germ-counter.clean {
+      background: #DCFCE7;
+      color: #15803D;
+    }
+
+    .mouth-wrap {
+      width: 100%;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mouth {
+      width: 100%;
+      max-width: 540px;
+      background: linear-gradient(180deg, #FB7185 0%, #F43F5E 12%, #881337 22%, #4C0519 50%, #881337 78%, #F43F5E 88%, #FB7185 100%);
+      border-radius: 68px;
+      border: 6px solid #FDA4AF;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 28px;
+      box-shadow: inset 0 0 28px rgba(0,0,0,0.35), 0 8px 20px rgba(244, 63, 94, 0.22);
+      position: relative;
+    }
+
+    .teeth-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .tooth {
+      position: relative;
+      height: 82px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #F1F5F9 100%);
+      border: 3px solid #E2E8F0;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 38px;
+      box-shadow: 0 4px 0 rgba(0,0,0,0.18);
+      transition: transform 0.1s ease, background 0.25s ease;
+    }
+
+    .teeth-row.top .tooth {
+      border-radius: 10px 10px 26px 26px;
+    }
+
+    .teeth-row.bottom .tooth {
+      border-radius: 26px 26px 10px 10px;
+    }
+
+    .tooth:active {
+      transform: scale(0.92);
+    }
+
+    .tooth.dirty {
+      background: linear-gradient(180deg, #FEF9C3 0%, #FDE047 100%);
+      border-color: #EAB308;
+    }
+
+    .tooth.sparkle {
+      background: linear-gradient(180deg, #FFFFFF 0%, #E0F2FE 100%);
+      border-color: #38BDF8;
+    }
+
+    .germ-icon {
+      display: inline-block;
+      animation: wiggle 0.9s ease-in-out infinite;
+    }
+
+    @keyframes wiggle {
+      0%, 100% { transform: rotate(-8deg) scale(1); }
+      50% { transform: rotate(8deg) scale(1.12); }
+    }
+
+    .sparkle-icon {
+      font-size: 28px;
+      animation: popIn 0.25s ease-out;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.3); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    /* Tool Picker */
+    .tools-bar {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .tool-btn {
+      border: 3px solid var(--border);
+      background: #F8FAFC;
+      border-radius: 18px;
+      padding: 10px 6px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      font-size: 14px;
+      font-weight: 900;
+      color: var(--ink);
+    }
+
+    .tool-btn .t-ic { font-size: 30px; line-height: 1.1; }
+
+    .tool-btn.selected {
+      background: #E0F2FE;
+      border-color: var(--sky-dark);
+      box-shadow: 0 4px 0 #7DD3FC;
+    }
+
+    /* View 3: Complete & Checkout */
+    .award-emoji { font-size: 76px; line-height: 1; }
+    .award-title { font-size: 30px; font-weight: 900; color: var(--mint-dark); margin: 4px 0; }
+    .award-sub { font-size: 16px; font-weight: 700; color: var(--muted); margin: 0; }
+
+    .big-action-btn {
+      width: 100%;
+      border: none;
+      border-radius: 22px;
+      padding: 18px 20px;
+      font-size: 22px;
+      font-weight: 900;
+      color: #FFF;
+      background: var(--mint);
+      box-shadow: 0 6px 0 var(--mint-dark);
+      cursor: pointer;
+    }
+
+    .big-action-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 var(--mint-dark);
+    }
+
+    .big-action-btn.blue {
+      background: var(--sky);
+      box-shadow: 0 6px 0 var(--sky-dark);
+    }
+
+    /* View 4: 2-Min Brushing Timer */
+    .timer-ring {
+      width: 210px;
+      height: 210px;
+      border-radius: 50%;
+      background: conic-gradient(var(--mint) var(--deg, 0deg), #E2E8F0 0deg);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 8px 20px rgba(16, 185, 129, 0.22);
+    }
+
+    .timer-inner {
+      width: 174px;
+      height: 174px;
+      border-radius: 50%;
+      background: #FFF;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .timer-time {
+      font-size: 46px;
+      font-weight: 900;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .timer-zone {
+      font-size: 22px;
+      font-weight: 900;
+      color: var(--sky-dark);
+      margin-top: 4px;
+    }
+
+    .timer-controls {
+      width: 100%;
+      display: flex;
+      gap: 10px;
+    }
+
+    /* Compact Camera Strip */
+    .cam-strip {
+      background: #0F172A;
+      color: #FFF;
+      border-radius: 18px;
+      padding: 7px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .cam-box {
+      position: relative;
+      width: 96px;
+      height: 70px;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #000;
+      border: 2px solid #38BDF8;
+      flex-shrink: 0;
+    }
+
+    .cam-box video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .cam-meta {
+      flex: 1;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #CBD5E1;
+      line-height: 1.4;
+    }
+
+    .cam-meta strong { color: #7DD3FC; }
+
+    .cam-btn {
+      background: #1E293B;
+      color: #FFF;
+      border: 1.5px solid #475569;
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span>🦷</span>
+        <span>꼬마 치과</span>
+      </div>
+      <div class="top-actions">
+        <button id="btnTabClinic" class="pill active" type="button">🦷 진료 놀이</button>
+        <button id="btnTabTimer" class="pill" type="button">🪥 2분 양치</button>
+        <button id="btnLang" class="pill active" type="button">🔊 한+영</button>
+        <a href="./index.html" class="pill">🍓 과일</a>
+        <a href="./bus.html" class="pill">🚌 버스</a>
+      </div>
+    </header>
+
+    <main class="main-card">
+      <!-- VIEW 1: Check-in -->
+      <section id="viewCheckin" class="view active">
+        <div class="clinic-banner">
+          <h1 class="clinic-title">🦷 꼬마 치과 접수처</h1>
+          <p class="clinic-sub">아픈 친구를 누르거나, 카드를 카메라에 대면 번호표가 나와요!</p>
+        </div>
+
+        <div class="patient-grid">
+          <button class="patient-btn" data-p="0" type="button">
+            <div class="patient-emoji">🐻</div>
+            <div class="patient-name">곰돌이</div>
+            <div class="patient-hint">사탕을 많이 먹었대요!</div>
+          </button>
+          <button class="patient-btn" data-p="1" type="button">
+            <div class="patient-emoji">🐰</div>
+            <div class="patient-name">토끼</div>
+            <div class="patient-hint">당근이 이빨에 꼈대요!</div>
+          </button>
+          <button class="patient-btn" data-p="2" type="button">
+            <div class="patient-emoji">🦕</div>
+            <div class="patient-name">공룡</div>
+            <div class="patient-hint">이빨이 튼튼한지 검사해요!</div>
+          </button>
+          <button class="patient-btn" data-p="3" type="button">
+            <div class="patient-emoji">🐱</div>
+            <div class="patient-name">야옹이</div>
+            <div class="patient-hint">치카치카 도와주세요!</div>
+          </button>
+        </div>
+      </section>
+
+      <!-- VIEW 2: Treatment Room -->
+      <section id="viewTreat" class="view">
+        <div class="treat-header">
+          <div class="treat-patient">
+            <span id="treatEmoji" style="font-size:28px;">🐻</span>
+            <span id="treatName">001번 곰돌이 진료 중</span>
+          </div>
+          <div id="germCounter" class="germ-counter">🦠 세균 5마리</div>
+        </div>
+
+        <div class="mouth-wrap">
+          <div class="mouth">
+            <div class="teeth-row top" id="teethTop"></div>
+            <div class="teeth-row bottom" id="teethBottom"></div>
+          </div>
+        </div>
+
+        <div class="tools-bar">
+          <button class="tool-btn selected" data-tool="brush" type="button">
+            <span class="t-ic">🪥</span>
+            <span>칫솔 치카치카</span>
+          </button>
+          <button class="tool-btn" data-tool="water" type="button">
+            <span class="t-ic">💧</span>
+            <span>물총 칙칙</span>
+          </button>
+          <button class="tool-btn" data-tool="mirror" type="button">
+            <span class="t-ic">✨</span>
+            <span>반짝 검사</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- VIEW 3: Complete & Checkout -->
+      <section id="viewDone" class="view">
+        <div style="margin-top:10px;">
+          <div class="award-emoji">🏆😁✨</div>
+          <h2 class="award-title" id="doneTitle">곰돌이 치아 반짝반짝!</h2>
+          <p class="award-sub" id="doneSub">충치 세균을 다 잡았어요! 용감한 어린이상!</p>
+        </div>
+
+        <button id="btnPayDental" class="big-action-btn blue" type="button">
+          💳 카드 찍고 수납하기 (진료비 0원!)
+        </button>
+
+        <button id="btnNextPatient" class="big-action-btn" type="button">
+          🩺 다음 친구 진료하기!
+        </button>
+      </section>
+
+      <!-- VIEW 4: 2-Min Brushing Timer -->
+      <section id="viewTimer" class="view">
+        <div class="clinic-banner">
+          <h1 class="clinic-title">🪥 반짝반짝 2분 양치 타이머</h1>
+          <p class="clinic-sub">아빠·엄마와 함께 노래 박자에 맞춰 치카치카 해봐요!</p>
+        </div>
+
+        <div class="timer-ring" id="timerRing" style="--deg:0deg;">
+          <div class="timer-inner">
+            <div id="timerEmoji" style="font-size:38px;">🪥</div>
+            <div class="timer-time" id="timerTime">2:00</div>
+          </div>
+        </div>
+
+        <div class="timer-zone" id="timerZone">시작 버튼을 눌러주세요!</div>
+
+        <div class="timer-controls">
+          <button id="btnTimerStart" class="big-action-btn" type="button">▶️ 양치 시작!</button>
+          <button id="btnTimerReset" class="big-action-btn blue" style="flex:0 0 130px;" type="button">🔄 처음</button>
+        </div>
+      </section>
+
+      <!-- Ticket Splash Overlay -->
+      <div id="ticketOverlay" class="ticket-overlay">
+        <div style="font-size:22px;font-weight:900;">띵동! 접수 완료 🔔</div>
+        <div class="ticket-box">
+          <div style="font-size:15px;font-weight:800;color:#64748B;">대기 번호표</div>
+          <div class="ticket-num" id="ticketNum">001번</div>
+          <div style="font-size:26px;font-weight:900;margin-top:4px;" id="ticketPatient">🐻 곰돌이님</div>
+        </div>
+        <div style="font-size:19px;font-weight:800;">1번 진료실로 들어오세요~ 아~ 😮</div>
+      </div>
+    </main>
+
+    <section class="cam-strip">
+      <div class="cam-box">
+        <video id="qrVideo" playsinline muted></video>
+      </div>
+      <div class="cam-meta" id="camStatus">
+        📷 <strong>접수·수납 QR 카메라</strong> 켜는 중...<br />
+        파란 결제 카드(<code>CARD:PAY</code>)를 대면 바로 접수/수납돼요!
+      </div>
+      <button id="btnToggleCam" class="cam-btn" type="button">카메라 끄기</button>
+    </section>
+  </div>
+
+  <script src="./jsQR.js"></script>
+  <script>
+    const PATIENTS = [
+      { emoji: '🐻', ko: '곰돌이', en: 'Bear' },
+      { emoji: '🐰', ko: '토끼', en: 'Bunny' },
+      { emoji: '🦕', ko: '공룡', en: 'Dinosaur' },
+      { emoji: '🐱', ko: '야옹이', en: 'Kitty' }
+    ];
+    const GERMS = ['🦠', '👾', '🍭', '🍩', '🦠'];
+
+    let bilingual = true;
+    let ticketSeq = 1;
+    let currentPatient = PATIENTS[0];
+    let currentView = 'checkin'; // 'checkin' | 'treat' | 'done' | 'timer'
+    let selectedTool = 'brush';
+    let teethState = []; // 8 teeth: { dirty: bool, germ: string }
+    let dentalPaid = false;
+
+    // Web Audio Synthesizer
+    let audioCtx = null;
+    function getAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function tone(freq, start, dur, type = 'sine', gainVal = 0.22) {
+      const ctx = getAudio();
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, ctx.currentTime + start);
+      g.gain.setValueAtTime(0.001, ctx.currentTime + start);
+      g.gain.exponentialRampToValueAtTime(gainVal, ctx.currentTime + start + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + start + dur);
+      o.connect(g);
+      g.connect(ctx.destination);
+      o.start(ctx.currentTime + start);
+      o.stop(ctx.currentTime + start + dur + 0.02);
+    }
+
+    function playDingDong() {
+      tone(880, 0.00, 0.22, 'sine', 0.24);
+      tone(659.25, 0.22, 0.36, 'sine', 0.24);
+    }
+
+    function playSparkle() {
+      tone(1046.5, 0.00, 0.10, 'triangle', 0.22);
+      tone(1318.5, 0.09, 0.12, 'triangle', 0.22);
+      tone(1568.0, 0.18, 0.18, 'sine', 0.22);
+    }
+
+    function playPbibik() {
+      tone(2150, 0.00, 0.09, 'square', 0.16);
+      tone(2680, 0.11, 0.14, 'square', 0.18);
+    }
+
+    function playFanfare() {
+      tone(523.25, 0.00, 0.16, 'triangle', 0.24);
+      tone(659.25, 0.15, 0.16, 'triangle', 0.24);
+      tone(783.99, 0.30, 0.16, 'triangle', 0.24);
+      tone(1046.5, 0.45, 0.48, 'sine', 0.26);
+    }
+
+    // Speech
+    let speechToken = 0;
+    function speak(koText, enText) {
+      if (!('speechSynthesis' in window)) return;
+      const myToken = ++speechToken;
+      const busy = speechSynthesis.speaking || speechSynthesis.pending;
+      speechSynthesis.cancel();
+      setTimeout(() => {
+        if (myToken !== speechToken) return;
+        const uKo = new SpeechSynthesisUtterance(koText);
+        uKo.lang = 'ko-KR';
+        uKo.rate = 0.96;
+        uKo.pitch = 1.08;
+        if (bilingual && enText) {
+          uKo.onend = () => {
+            if (myToken !== speechToken) return;
+            const uEn = new SpeechSynthesisUtterance(enText);
+            uEn.lang = 'en-US';
+            uEn.rate = 0.95;
+            speechSynthesis.speak(uEn);
+          };
+        }
+        speechSynthesis.speak(uKo);
+      }, busy ? 150 : 20);
+    }
+
+    function showView(name) {
+      currentView = name;
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      const map = { checkin: 'viewCheckin', treat: 'viewTreat', done: 'viewDone', timer: 'viewTimer' };
+      document.getElementById(map[name]).classList.add('active');
+      document.getElementById('btnTabClinic').className = 'pill' + (name !== 'timer' ? ' active' : '');
+      document.getElementById('btnTabTimer').className = 'pill' + (name === 'timer' ? ' timer-active' : '');
+    }
+
+    function checkInPatient(idx) {
+      currentPatient = PATIENTS[idx % PATIENTS.length];
+      const numStr = String(ticketSeq).padStart(3, '0') + '번';
+      ticketSeq++;
+      dentalPaid = false;
+
+      document.getElementById('ticketNum').textContent = numStr;
+      document.getElementById('ticketPatient').textContent = `${currentPatient.emoji} ${currentPatient.ko}님`;
+      document.getElementById('ticketOverlay').classList.add('show');
+      playDingDong();
+      speak(
+        `띵동! ${numStr} ${currentPatient.ko}님, 진료실로 들어오세요! 입을 크게 아 해볼까요?`,
+        `Welcome ${currentPatient.en}! Open wide!`
+      );
+
+      setTimeout(() => {
+        document.getElementById('ticketOverlay').classList.remove('show');
+        startTreatment(numStr);
+      }, 2100);
+    }
+
+    function startTreatment(numStr) {
+      document.getElementById('treatEmoji').textContent = currentPatient.emoji;
+      document.getElementById('treatName').textContent = `${numStr} ${currentPatient.ko} 진료 중`;
+
+      // Pick 5 random dirty teeth out of 8
+      const indices = [0, 1, 2, 3, 4, 5, 6, 7].sort(() => Math.random() - 0.5).slice(0, 5);
+      teethState = Array.from({ length: 8 }, (_, i) => ({
+        dirty: indices.includes(i),
+        germ: GERMS[i % GERMS.length]
+      }));
+      renderTeeth();
+      showView('treat');
+    }
+
+    function renderTeeth() {
+      const topEl = document.getElementById('teethTop');
+      const botEl = document.getElementById('teethBottom');
+      topEl.innerHTML = '';
+      botEl.innerHTML = '';
+
+      let remaining = 0;
+      teethState.forEach((t, i) => {
+        if (t.dirty) remaining++;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'tooth ' + (t.dirty ? 'dirty' : 'sparkle');
+        btn.innerHTML = t.dirty
+          ? `<span class="germ-icon">${t.germ}</span>`
+          : `<span class="sparkle-icon">✨</span>`;
+        btn.addEventListener('click', () => cleanTooth(i));
+        (i < 4 ? topEl : botEl).appendChild(btn);
+      });
+
+      const counter = document.getElementById('germCounter');
+      if (remaining > 0) {
+        counter.className = 'germ-counter';
+        counter.textContent = `🦠 세균 ${remaining}마리`;
+      } else {
+        counter.className = 'germ-counter clean';
+        counter.textContent = '✨ 모두 깨끗!';
+      }
+    }
+
+    function cleanTooth(idx) {
+      const t = teethState[idx];
+      if (!t.dirty) {
+        tone(1320, 0, 0.12, 'sine', 0.16);
+        return;
+      }
+      t.dirty = false;
+      playSparkle();
+      renderTeeth();
+
+      const left = teethState.filter(x => x.dirty).length;
+      const toolWord = selectedTool === 'brush' ? '치카치카!' : selectedTool === 'water' ? '칙칙!' : '반짝!';
+      if (left > 0) {
+        speak(`${toolWord} 잘했어요! 세균 ${left}마리 남았어요!`, `Good job! ${left} left!`);
+      } else {
+        setTimeout(() => {
+          playFanfare();
+          document.getElementById('doneTitle').textContent = `${currentPatient.emoji} ${currentPatient.ko} 이빨 반짝반짝!`;
+          document.getElementById('doneSub').textContent = '충치 세균을 다 잡았어요! 용감한 어린이상!';
+          const payBtn = document.getElementById('btnPayDental');
+          payBtn.textContent = '💳 카드 찍고 수납하기 (진료비 0원!)';
+          payBtn.disabled = false;
+          showView('done');
+          speak(
+            `우와! 최고야! ${currentPatient.ko} 이빨이 반짝반짝 깨끗해졌어요! 용감한 어린이상 드립니다!`,
+            `Awesome! Sparkling clean teeth!`
+          );
+        }, 450);
+      }
+    }
+
+    function completeDentalPay() {
+      if (dentalPaid) return;
+      dentalPaid = true;
+      playPbibik();
+      const payBtn = document.getElementById('btnPayDental');
+      payBtn.textContent = '✅ 삐빅! 수납 완료! (진료비 0원)';
+      speak('삐빅! 수납 완료! 오늘도 양치 잘하고 또 오세요!', 'Paid! See you next time!');
+    }
+
+    // Patient buttons
+    document.querySelectorAll('.patient-btn').forEach(btn => {
+      btn.addEventListener('click', () => checkInPatient(Number(btn.dataset.p)));
+    });
+
+    // Tool selection
+    document.querySelectorAll('.tool-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectedTool = btn.dataset.tool;
+        document.querySelectorAll('.tool-btn').forEach(b => b.classList.toggle('selected', b === btn));
+        tone(900, 0, 0.08, 'sine', 0.15);
+      });
+    });
+
+    document.getElementById('btnPayDental').addEventListener('click', completeDentalPay);
+    document.getElementById('btnNextPatient').addEventListener('click', () => showView('checkin'));
+
+    // Tabs & language
+    document.getElementById('btnTabClinic').addEventListener('click', () => {
+      stopTimer();
+      showView('checkin');
+    });
+    document.getElementById('btnTabTimer').addEventListener('click', () => showView('timer'));
+    document.getElementById('btnLang').addEventListener('click', () => {
+      bilingual = !bilingual;
+      const b = document.getElementById('btnLang');
+      b.classList.toggle('active', bilingual);
+      b.textContent = bilingual ? '🔊 한+영' : '🔊 한국어만';
+    });
+
+    // 2-Minute Brushing Timer (4 zones x 30s)
+    const TOTAL_SEC = 120;
+    let remainSec = TOTAL_SEC;
+    let timerId = null;
+    let lastZoneIdx = -1;
+    const ZONES = [
+      { emoji: '⬆️🪥', ko: '윗니 앞쪽을 치카치카!', en: 'Brush your top teeth!' },
+      { emoji: '⬇️🪥', ko: '아랫니 앞쪽을 치카치카!', en: 'Brush your bottom teeth!' },
+      { emoji: '⬅️🪥', ko: '왼쪽 어금니를 치카치카!', en: 'Brush the left side!' },
+      { emoji: '➡️🪥', ko: '오른쪽 어금니! 거의 다 됐어요!', en: 'Brush the right side! Almost done!' }
+    ];
+
+    function updateTimerUI() {
+      const m = Math.floor(remainSec / 60);
+      const s = String(remainSec % 60).padStart(2, '0');
+      document.getElementById('timerTime').textContent = `${m}:${s}`;
+      const deg = ((TOTAL_SEC - remainSec) / TOTAL_SEC) * 360;
+      document.getElementById('timerRing').style.setProperty('--deg', `${deg}deg`);
+    }
+
+    function stopTimer() {
+      if (timerId) clearInterval(timerId);
+      timerId = null;
+      document.getElementById('btnTimerStart').textContent = '▶️ 양치 시작!';
+    }
+
+    document.getElementById('btnTimerStart').addEventListener('click', () => {
+      if (timerId) {
+        stopTimer();
+        return;
+      }
+      if (remainSec <= 0) remainSec = TOTAL_SEC;
+      lastZoneIdx = -1;
+      document.getElementById('btnTimerStart').textContent = '⏸️ 잠깐 멈추기';
+
+      const tick = () => {
+        const elapsed = TOTAL_SEC - remainSec;
+        const zIdx = Math.min(3, Math.floor(elapsed / 30));
+        if (zIdx !== lastZoneIdx) {
+          lastZoneIdx = zIdx;
+          const z = ZONES[zIdx];
+          document.getElementById('timerEmoji').textContent = z.emoji;
+          document.getElementById('timerZone').textContent = z.ko;
+          playDingDong();
+          speak(z.ko, z.en);
+        } else {
+          // gentle brushing rhythm tick
+          tone(remainSec % 2 === 0 ? 520 : 660, 0, 0.05, 'sine', 0.07);
+        }
+        updateTimerUI();
+        if (remainSec <= 0) {
+          stopTimer();
+          document.getElementById('timerEmoji').textContent = '👑😁';
+          document.getElementById('timerZone').textContent = '우와! 2분 양치 대성공!';
+          playFanfare();
+          speak('우와! 2분 양치 대성공! 반짝반짝 치아 왕관 드립니다!', 'Great job! Brushing complete!');
+          return;
+        }
+        remainSec--;
+      };
+      tick();
+      timerId = setInterval(tick, 1000);
+    });
+
+    document.getElementById('btnTimerReset').addEventListener('click', () => {
+      stopTimer();
+      remainSec = TOTAL_SEC;
+      lastZoneIdx = -1;
+      document.getElementById('timerEmoji').textContent = '🪥';
+      document.getElementById('timerZone').textContent = '시작 버튼을 눌러주세요!';
+      updateTimerUI();
+    });
+
+    // Card / QR Handling (Check-in on checkin screen, Pay on done screen!)
+    let lastCardTs = 0;
+    function handleCardOrQr() {
+      const now = Date.now();
+      if (now - lastCardTs < 1500) return;
+      lastCardTs = now;
+      if (currentView === 'checkin') {
+        checkInPatient((ticketSeq - 1) % PATIENTS.length);
+      } else if (currentView === 'done') {
+        if (!dentalPaid) completeDentalPay();
+        else showView('checkin');
+      }
+    }
+
+    // USB HID support
+    let hidBuf = '';
+    let hidTimer = null;
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        if (hidBuf.length >= 2) handleCardOrQr();
+        hidBuf = '';
+        return;
+      }
+      if (e.key.length === 1) {
+        hidBuf += e.key;
+        clearTimeout(hidTimer);
+        hidTimer = setTimeout(() => { hidBuf = ''; }, 300);
+      }
+    });
+
+    // Camera QR Scanner
+    let camStream = null;
+    let camRunning = false;
+    let scanRaf = null;
+    let detector = null;
+    let scanEngine = 'none';
+    let qrPresent = false;
+    let lastQrSeen = 0;
+    const scanCanvas = document.createElement('canvas');
+    const scanCtx = scanCanvas.getContext('2d', { willReadFrequently: true });
+
+    async function startCamera() {
+      const video = document.getElementById('qrVideo');
+      const status = document.getElementById('camStatus');
+      const btn = document.getElementById('btnToggleCam');
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        status.innerHTML = '⚠️ 카메라 권한 없음 · 화면 터치로 바로 놀 수 있어요!';
+        return;
+      }
+      try {
+        camStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+          audio: false
+        });
+        video.srcObject = camStream;
+        await video.play();
+        camRunning = true;
+        btn.textContent = '카메라 끄기';
+
+        scanEngine = 'none';
+        if ('BarcodeDetector' in window) {
+          try {
+            const fmts = await BarcodeDetector.getSupportedFormats();
+            if (fmts && fmts.includes('qr_code')) {
+              detector = new BarcodeDetector({ formats: ['qr_code'] });
+              scanEngine = 'native';
+            }
+          } catch (_) {}
+        }
+        if (scanEngine === 'none' && typeof window.jsQR === 'function') scanEngine = 'jsqr';
+        status.innerHTML = `🟢 <strong>접수·수납 QR 카메라 켜짐!</strong><br />카드를 비추면 접수 번호표 / 수납이 바로 돼요!`;
+        scanLoop();
+      } catch (_) {
+        status.innerHTML = '⚠️ 카메라를 못 열었어요 · 화면 터치로 바로 놀 수 있어요!';
+      }
+    }
+
+    function stopCamera() {
+      camRunning = false;
+      if (scanRaf) cancelAnimationFrame(scanRaf);
+      scanRaf = null;
+      if (camStream) {
+        camStream.getTracks().forEach(t => t.stop());
+        camStream = null;
+      }
+      document.getElementById('qrVideo').srcObject = null;
+      document.getElementById('btnToggleCam').textContent = '카메라 켜기';
+      document.getElementById('camStatus').innerHTML = '📷 카메라 꺼짐 · 화면 터치로 바로 놀 수 있어요!';
+    }
+
+    document.getElementById('btnToggleCam').addEventListener('click', () => {
+      if (camRunning) stopCamera(); else startCamera();
+    });
+
+    let lastTick = 0;
+    async function scanLoop(ts = 0) {
+      if (!camRunning) return;
+      if (ts - lastTick >= 240) {
+        lastTick = ts;
+        const video = document.getElementById('qrVideo');
+        if (video.readyState >= 2 && video.videoWidth > 0) {
+          let val = '';
+          try {
+            if (scanEngine === 'native' && detector) {
+              const res = await detector.detect(video);
+              if (res && res.length) val = res[0].rawValue || '';
+            } else if (scanEngine === 'jsqr') {
+              const w = 320;
+              const h = Math.round((video.videoHeight / video.videoWidth) * w) || 240;
+              if (scanCanvas.width !== w) { scanCanvas.width = w; scanCanvas.height = h; }
+              scanCtx.drawImage(video, 0, 0, w, h);
+              const img = scanCtx.getImageData(0, 0, w, h);
+              const res = window.jsQR(img.data, w, h, { inversionAttempts: 'dontInvert' });
+              if (res && res.data) val = res.data;
+            }
+          } catch (_) {}
+
+          const now = Date.now();
+          if (val) {
+            lastQrSeen = now;
+            if (!qrPresent) {
+              qrPresent = true;
+              handleCardOrQr();
+            }
+          } else if (qrPresent && (now - lastQrSeen) > 900) {
+            qrPresent = false;
+          }
+        }
+      }
+      scanRaf = requestAnimationFrame(scanLoop);
+    }
+
+    updateTimerUI();
+    startCamera();
+  </script>
+</body>
+</html>

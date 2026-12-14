@@ -1,6 +1,6 @@
 // 오프라인 캐시 (앱 셸 우선). 파일을 바꾸면 CACHE 버전을 올릴 것.
-const CACHE = 'fruit-pos-v6';
-const CORE = ['./', './index.html', './bus.html', './manifest.json', './icon.svg', './jsQR.js'];
+const CACHE = 'fruit-pos-v7';
+const CORE = ['./', './index.html', './bus.html', './dental.html', './manifest.json', './icon.svg', './jsQR.js'];
 const OPTIONAL = [];
 
 self.addEventListener('install', (e) => {
