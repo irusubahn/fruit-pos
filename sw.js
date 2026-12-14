@@ -1,5 +1,5 @@
 // 오프라인 캐시 (앱 셸 우선). 파일을 바꾸면 CACHE 버전을 올릴 것.
-const CACHE = 'fruit-pos-v4';
+const CACHE = 'fruit-pos-v5';
 const CORE = ['./', './index.html', './manifest.json', './icon.svg', './jsQR.js'];
 const OPTIONAL = [];
 

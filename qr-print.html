@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>과일가게 시장놀이 QR 카드 (A4 인쇄용)</title>
+<style>
+  @page { size: A4 portrait; margin: 10mm; }
+  * { box-sizing: border-box; }
+  body { font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; margin: 0; padding: 16px; background: #FFFBF4; color: #2B1E16; }
+  .toolbar { max-width: 780px; margin: 0 auto 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #FFF; padding: 14px 18px; border-radius: 16px; border: 2px solid #F0DFC8; }
+  .toolbar h1 { margin: 0; font-size: 18px; }
+  .toolbar p { margin: 4px 0 0; font-size: 13px; color: #6B5B50; }
+  .print-btn { background: #FF6B35; color: #FFF; border: none; border-radius: 12px; padding: 12px 22px; font-size: 16px; font-weight: 800; cursor: pointer; }
+  .grid { max-width: 780px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .card { background: #FFF; border: 2px dashed #CBB7A1; border-radius: 14px; padding: 10px 8px 12px; text-align: center; break-inside: avoid; page-break-inside: avoid; }
+  .card.pay { border: 3px solid #2563EB; background: #F0F7FF; }
+  .emoji { font-size: 24px; line-height: 1.1; margin-bottom: 4px; }
+  .card canvas { display: block; margin: 4px auto; width: 42mm; height: 42mm; image-rendering: pixelated; }
+  .title { font-size: 15px; font-weight: 900; margin-top: 4px; }
+  .sub { font-size: 11.5px; color: #66574C; font-weight: 700; }
+  .tag { font-size: 10px; color: #94A3B8; margin-top: 2px; font-family: monospace; }
+  @media print {
+    body { background: #FFF; padding: 0; }
+    .toolbar { display: none; }
+    .grid { max-width: none; gap: 5mm; }
+    .card { padding: 3.5mm 3mm; }
+  }
+</style>
+</head>
+<body>
+  <div class="toolbar">
+    <div>
+      <h1>🍓 과일가게 시장놀이 QR 카드 (A4 1장 완성)</h1>
+      <p>가위로 오려서 장난감 과일과 장난감 카드에 테이프로 붙여 쓰세요! (결제 카드 2장 + 과일 8종)</p>
+    </div>
+    <button class="print-btn" onclick="window.print()">🖨️ A4 인쇄하기</button>
+  </div>
+  <div id="grid" class="grid"></div>
+  <script>
+    const QR = (() => {
+      const GF_EXP = new Uint8Array(512);
+      const GF_LOG = new Uint8Array(256);
+      let x = 1;
+      for (let i = 0; i < 255; i++) {
+        GF_EXP[i] = x; GF_LOG[x] = i;
+        x <<= 1; if (x & 0x100) x ^= 0x11d;
+      }
+      for (let i = 255; i < 512; i++) GF_EXP[i] = GF_EXP[i - 255];
+
+      const gfMul = (a, b) => (a && b) ? GF_EXP[GF_LOG[a] + GF_LOG[b]] : 0;
+
+      function rsPoly(ecLen) {
+        let poly = [1];
+        for (let i = 0; i < ecLen; i++) {
+          const next = new Array(poly.length + 1).fill(0);
+          const f = GF_EXP[i];
+          for (let j = 0; j < poly.length; j++) {
+            next[j] ^= poly[j];
+            next[j + 1] ^= gfMul(poly[j], f);
+          }
+          poly = next;
+        }
+        return poly;
+      }
+
+      function rsEncode(data, ecLen) {
+        const gen = rsPoly(ecLen);
+        const res = new Uint8Array(ecLen);
+        for (const b of data) {
+          const f = b ^ res[0];
+          res.copyWithin(0, 1);
+          res[ecLen - 1] = 0;
+          for (let j = 0; j < ecLen; j++) res[j] ^= gfMul(gen[j + 1], f);
+        }
+        return Array.from(res);
+      }
+
+      const SPECS = [
+        { v: 1, size: 21, dataBytes: 16, ecPerBlock: 10, blocks: 1, align: [] },
+        { v: 2, size: 25, dataBytes: 28, ecPerBlock: 16, blocks: 1, align: [6, 18] },
+        { v: 3, size: 29, dataBytes: 44, ecPerBlock: 26, blocks: 1, align: [6, 22] },
+        { v: 4, size: 33, dataBytes: 64, ecPerBlock: 18, blocks: 2, align: [6, 26] },
+      ];
+
+      function formatBits(mask) {
+        // EC Level M = 00
+        const data = (0b00 << 3) | mask;
+        let rem = data << 10;
+        for (let i = 14; i >= 10; i--) {
+          if (rem & (1 << i)) rem ^= 0x537 << (i - 10);
+        }
+        return ((data << 10) | rem) ^ 0x5412;
+      }
+
+      function encode(text) {
+        const bytes = new TextEncoder().encode(text);
+        // [FIX] 한글 등 비ASCII면 UTF-8 ECI(26) 헤더를 붙여야 디코더가 Latin-1로 오해하지 않음
+        const needEci = bytes.some(b => b > 0x7e);
+        const overhead = needEci ? 3 : 2;
+        const spec = SPECS.find(s => bytes.length <= s.dataBytes - overhead);
+        if (!spec) throw new Error('QR 값이 너무 깁니다 (최대 ' + (64 - overhead) + '바이트): ' + text);
+        const safeBytes = bytes;
+        const bits = [];
+        const push = (val, len) => { for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1); };
+        if (needEci) { push(0b0111, 4); push(26, 8); }
+        push(0b0100, 4);
+        push(safeBytes.length, 8);
+        for (const b of safeBytes) push(b, 8);
+        const maxBits = spec.dataBytes * 8;
+        push(0, Math.min(4, maxBits - bits.length));
+        while (bits.length % 8 !== 0) bits.push(0);
+        const pad = [0xec, 0x11];
+        let pi = 0;
+        while (bits.length < maxBits) { push(pad[pi++ % 2], 8); }
+
+        const dataCW = [];
+        for (let i = 0; i < bits.length; i += 8) {
+          let v = 0;
+          for (let j = 0; j < 8; j++) v = (v << 1) | bits[i + j];
+          dataCW.push(v);
+        }
+
+        const blockLen = spec.dataBytes / spec.blocks;
+        const dataBlocks = [], ecBlocks = [];
+        for (let b = 0; b < spec.blocks; b++) {
+          const sl = dataCW.slice(b * blockLen, (b + 1) * blockLen);
+          dataBlocks.push(sl);
+          ecBlocks.push(rsEncode(sl, spec.ecPerBlock));
+        }
+        const finalCW = [];
+        for (let i = 0; i < blockLen; i++) for (let b = 0; b < spec.blocks; b++) finalCW.push(dataBlocks[b][i]);
+        for (let i = 0; i < spec.ecPerBlock; i++) for (let b = 0; b < spec.blocks; b++) finalCW.push(ecBlocks[b][i]);
+
+        const N = spec.size;
+        const grid = Array.from({ length: N }, () => new Uint8Array(N));
+        const isFunc = Array.from({ length: N }, () => new Uint8Array(N));
+        const setFunc = (r, c, val) => {
+          if (r >= 0 && r < N && c >= 0 && c < N) { grid[r][c] = val ? 1 : 0; isFunc[r][c] = 1; }
+        };
+
+        // Finder patterns + separators
+        [[0, 0], [0, N - 7], [N - 7, 0]].forEach(([r0, c0]) => {
+          for (let dr = -1; dr <= 7; dr++) {
+            for (let dc = -1; dc <= 7; dc++) {
+              const r = r0 + dr, c = c0 + dc;
+              if (r < 0 || r >= N || c < 0 || c >= N) continue;
+              const inBox = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6;
+              const dark = inBox && (
+                dr === 0 || dr === 6 || dc === 0 || dc === 6 ||
+                (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4)
+              );
+              setFunc(r, c, dark ? 1 : 0);
+            }
+          }
+        });
+
+        // Timing patterns
+        for (let i = 8; i < N - 8; i++) {
+          setFunc(6, i, i % 2 === 0 ? 1 : 0);
+          setFunc(i, 6, i % 2 === 0 ? 1 : 0);
+        }
+
+        // Alignment patterns
+        for (const r0 of spec.align) {
+          for (const c0 of spec.align) {
+            if (isFunc[r0][c0]) continue;
+            for (let dr = -2; dr <= 2; dr++) {
+              for (let dc = -2; dc <= 2; dc++) {
+                const dark = Math.max(Math.abs(dr), Math.abs(dc)) !== 1;
+                setFunc(r0 + dr, c0 + dc, dark ? 1 : 0);
+              }
+            }
+          }
+        }
+
+        // Reserve format info + dark module
+        // [FIX] (8,6)/(6,8)은 타이밍 패턴(검정)이므로 덮어쓰지 않는다. 덮어쓰면 다수 디코더가 V1 QR을 못 읽음.
+        for (let i = 0; i < 9; i++) { if (i === 6) continue; setFunc(8, i, 0); setFunc(i, 8, 0); }
+        for (let i = 0; i < 8; i++) { setFunc(8, N - 1 - i, 0); setFunc(N - 1 - i, 8, 0); }
+        setFunc(N - 8, 8, 1);
+
+        // Place data bits
+        const allBits = [];
+        for (const cw of finalCW) for (let b = 7; b >= 0; b--) allBits.push((cw >> b) & 1);
+
+        let bitIdx = 0, upward = true;
+        for (let col = N - 1; col >= 1; col -= 2) {
+          if (col === 6) col--;
+          for (let step = 0; step < N; step++) {
+            const row = upward ? (N - 1 - step) : step;
+            for (let dx = 0; dx < 2; dx++) {
+              const c = col - dx;
+              if (!isFunc[row][c]) {
+                grid[row][c] = bitIdx < allBits.length ? allBits[bitIdx++] : 0;
+              }
+            }
+          }
+          upward = !upward;
+        }
+
+        // Choose mask 0 (clean & fast, check best penalty across 0..7)
+        const maskFns = [
+          (r, c) => (r + c) % 2 === 0,
+          (r, c) => r % 2 === 0,
+          (r, c) => c % 3 === 0,
+          (r, c) => (r + c) % 3 === 0,
+          (r, c) => (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0,
+          (r, c) => ((r * c) % 2) + ((r * c) % 3) === 0,
+          (r, c) => (((r * c) % 2) + ((r * c) % 3)) % 2 === 0,
+          (r, c) => (((r + c) % 2) + ((r * c) % 3)) % 2 === 0,
+        ];
+
+        let bestMask = 0, bestScore = Infinity, bestGrid = null;
+        for (let m = 0; m < 8; m++) {
+          const g = grid.map(row => row.slice());
+          for (let r = 0; r < N; r++) {
+            for (let c = 0; c < N; c++) {
+              if (!isFunc[r][c] && maskFns[m](r, c)) g[r][c] ^= 1;
+            }
+          }
+          // Write format info
+          const fmt = formatBits(m);
+          const fbit = i => (fmt >> i) & 1;
+          const topLeftCoords = [
+            [8, 0], [8, 1], [8, 2], [8, 3], [8, 4], [8, 5], [8, 7], [8, 8],
+            [7, 8], [5, 8], [4, 8], [3, 8], [2, 8], [1, 8], [0, 8]
+          ];
+          for (let i = 0; i < 15; i++) {
+            const [r, c] = topLeftCoords[i];
+            g[r][c] = fbit(14 - i);
+          }
+          for (let i = 0; i < 7; i++) g[N - 1 - i][8] = fbit(14 - i);
+          for (let i = 0; i < 8; i++) g[8][N - 8 + i] = fbit(7 - i);
+
+          // Simple penalty: balance + 2x2 blocks
+          let dark = 0, pen = 0;
+          for (let r = 0; r < N; r++) {
+            for (let c = 0; c < N; c++) {
+              if (g[r][c]) dark++;
+              if (r < N - 1 && c < N - 1) {
+                const v = g[r][c];
+                if (g[r][c+1] === v && g[r+1][c] === v && g[r+1][c+1] === v) pen += 3;
+              }
+            }
+          }
+          pen += Math.abs(Math.round((dark * 100) / (N * N)) - 50) * 2;
+          if (pen < bestScore) { bestScore = pen; bestMask = m; bestGrid = g; }
+        }
+        return bestGrid;
+      }
+
+      function drawToCanvas(canvas, text, scale = 5, quiet = 4) {
+        const mat = encode(text);
+        const N = mat.length;
+        const px = (N + quiet * 2) * scale;
+        canvas.width = px;
+        canvas.height = px;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, px, px);
+        ctx.fillStyle = '#111111';
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            if (mat[r][c]) ctx.fillRect((c + quiet) * scale, (r + quiet) * scale, scale, scale);
+          }
+        }
+      }
+
+      return { encode, drawToCanvas };
+    })();
+    const CARDS = [
+      { pay: true, emoji: '💳', title: '결제 카드 (1)', sub: 'Payment Card · 카드에 붙이기', code: 'CARD:PAY' },
+      { pay: true, emoji: '💳', title: '결제 카드 (여분)', sub: 'Payment Card · 여분', code: 'CARD:PAY' },
+      { emoji: '🍎', title: '사과', sub: 'Apple · 1,000원', code: 'FRUIT:APPLE' },
+      { emoji: '🍊', title: '오렌지', sub: 'Orange · 1,000원', code: 'FRUIT:ORANGE' },
+      { emoji: '🍌', title: '바나나', sub: 'Banana · 1,000원', code: 'FRUIT:BANANA' },
+      { emoji: '🍓', title: '딸기', sub: 'Strawberry · 2,000원', code: 'FRUIT:STRAWBERRY' },
+      { emoji: '🍇', title: '포도', sub: 'Grape · 2,000원', code: 'FRUIT:GRAPE' },
+      { emoji: '🍉', title: '수박', sub: 'Watermelon · 3,000원', code: 'FRUIT:WATERMELON' },
+      { emoji: '🍑', title: '복숭아', sub: 'Peach · 1,500원', code: 'FRUIT:PEACH' },
+      { emoji: '🥝', title: '키위', sub: 'Kiwi · 1,000원', code: 'FRUIT:KIWI' }
+    ];
+    const grid = document.getElementById('grid');
+    for (const c of CARDS) {
+      const el = document.createElement('div');
+      el.className = 'card' + (c.pay ? ' pay' : '');
+      el.innerHTML = '<div class="emoji">' + c.emoji + '</div><canvas></canvas><div class="title">' + c.title + '</div><div class="sub">' + c.sub + '</div><div class="tag">' + c.code + '</div>';
+      QR.drawToCanvas(el.querySelector('canvas'), c.code, 6, 4);
+      grid.appendChild(el);
+    }
+  </script>
+</body>
+</html>
